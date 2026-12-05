@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { availableMonitors, currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
@@ -318,11 +318,33 @@ function Ring({ value, size = 18 }: { value: number; size?: number }) {
 
 /* ---------- app ---------- */
 
+const PAGE_KEY = "kivra.page";
+/** A swipe or wheel turns at most one page per gesture. */
+const TURN_COOLDOWN_MS = 380;
+const SWIPE_PX = 40;
+
+/** Sliding pill behind the active tab: measured after each switch, moved with one transform. */
+function TabIndicator({ nav, page }: { nav: React.RefObject<HTMLElement | null>; page: number }) {
+  const [box, setBox] = useState<{ x: number; w: number } | null>(null);
+  const [ready, setReady] = useState(false);
+  useLayoutEffect(() => {
+    const b = nav.current?.querySelectorAll<HTMLElement>(".tab-btn")[page];
+    if (b) setBox({ x: b.offsetLeft, w: b.offsetWidth });
+  }, [nav, page]);
+  // No slide on the first paint after the panel opens.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  if (!box) return null;
+  return <span className={`tab-ind ${ready ? "ready" : ""}`} style={{ transform: `translateX(${box.x}px)`, width: box.w }} aria-hidden />;
+}
+
 export default function App() {
   const [mode, setMode] = useState<Mode>("idle");
-  const [page, setPageRaw] = useState(0);
+  const [page, setPageRaw] = useState(() => Math.max(0, PAGES.indexOf(localStorage.getItem(PAGE_KEY) as Page)));
   const [dir, setDir] = useState(1);
-  const pageRef = useRef(0);
+  const pageRef = useRef(page);
   // Pages slide in from the side you are moving towards.
   const setPage = useCallback((next: number | ((p: number) => number)) => {
     const n = typeof next === "function" ? next(pageRef.current) : next;
@@ -331,6 +353,7 @@ export default function App() {
     setDir(fwd <= PAGES.length / 2 ? 1 : -1);
     pageRef.current = n;
     setPageRaw(n);
+    localStorage.setItem(PAGE_KEY, PAGES[n]);
   }, []);
   // "Peek": the notch swells slightly the moment the cursor touches it, before it opens.
   const [peek, setPeek] = useState(false);
@@ -652,12 +675,17 @@ export default function App() {
   const pos = media ? livePosition(media.positionMs, media.durationMs, media.updatedAtMs, media.playing, now) : 0;
   const lyricIdx = lyrics.length ? lineAt(lyrics, pos) : -1;
   const lyricLine = media?.playing && lyricIdx >= 0 ? lyrics[lyricIdx].text : "";
-  // First open after launch made the GPU compile its raster pipelines (a ~170 ms hitch). Open the
-  // panel once, nearly invisible and without moving the click-through area, a moment after launch.
+  // The first time the panel, or any one page, is drawn the GPU compiles its raster pipelines
+  // (measured 70–170 ms hitches). A moment after launch, open the panel nearly invisible, without
+  // moving the click-through area, and show every page once; then return to the saved page.
   const [warm, setWarm] = useState<0 | 1 | 2>(0); // 0 done, 1 opening, 2 closing
   useEffect(() => {
     if (!inTauri) return;
-    const ids = [setTimeout(() => setWarm(1), 2000), setTimeout(() => setWarm(2), 2700), setTimeout(() => setWarm(0), 3300)];
+    const STEP = 110;
+    const ids = [setTimeout(() => setWarm(1), 2000)];
+    PAGES.forEach((_, i) => ids.push(setTimeout(() => setPageRaw(modeRef.current === "expanded" ? pageRef.current : i), 2300 + i * STEP))); // not setPage: nothing saved; never under the user's eyes
+    const end = 2300 + PAGES.length * STEP;
+    ids.push(setTimeout(() => setPageRaw(pageRef.current), end), setTimeout(() => setWarm(2), end + 200), setTimeout(() => setWarm(0), end + 800));
     return () => ids.forEach(clearTimeout);
   }, []);
   const warming = warm > 0 && mode === "idle" && voice === "idle";
@@ -678,12 +706,37 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMode("idle");
-      if (modeRef.current === "expanded" && e.key === "ArrowRight") setPage((p) => (p + 1) % PAGES.length);
-      if (modeRef.current === "expanded" && e.key === "ArrowLeft") setPage((p) => (p + PAGES.length - 1) % PAGES.length);
+      const typing = (e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]");
+      if (modeRef.current !== "expanded" || typing || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key === "ArrowRight") setPage((p) => (p + 1) % PAGES.length);
+      else if (e.key === "ArrowLeft") setPage((p) => (p + PAGES.length - 1) % PAGES.length);
+      else if (e.key === "Home") setPage(0);
+      else if (e.key === "End") setPage(PAGES.length - 1);
+      else if (/^[0-9]$/.test(e.key)) {
+        const i = e.key === "0" ? 9 : Number(e.key) - 1;
+        if (i < PAGES.length) setPage(i);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  const swipe = useRef({ acc: 0, until: 0 });
+  const onWheel = (e: React.WheelEvent) => {
+    if (mode !== "expanded") return;
+    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    const onChrome = !!(e.target as HTMLElement).closest(".head, .tabbar");
+    if (!sideways && !onChrome) return;
+    const now = performance.now();
+    const s = swipe.current;
+    if (now < s.until) return; // the rest of this gesture's momentum
+    s.acc += sideways ? e.deltaX : e.deltaY;
+    if (Math.abs(s.acc) < SWIPE_PX) return;
+    setPage((p) => (p + (s.acc > 0 ? 1 : PAGES.length - 1)) % PAGES.length);
+    s.acc = 0;
+    s.until = now + TURN_COOLDOWN_MS;
+  };
+  const tabNav = useRef<HTMLElement>(null);
 
   const refreshMedia = () => invoke<Media | null>("media_state").then((m) => (setMedia(m), m)).catch(() => null);
 
@@ -918,7 +971,7 @@ export default function App() {
           // In Tauri, hover comes from Rust (it also covers the strip above the notch); in a browser, from the DOM.
           onMouseEnter={inTauri ? undefined : () => onHover(true)}
           onMouseLeave={inTauri ? undefined : () => onHover(false)}
-          onWheel={(e) => mode === "expanded" && Math.abs(e.deltaY) > 20 && setPage((p) => (p + (e.deltaY > 0 ? 1 : PAGES.length - 1)) % PAGES.length)}
+          onWheel={onWheel}
         >
           {shown === "expanded" ? (
             <div className="panel content" key="panel" style={{ "--dir": dir, width: w, height: h, zoom: sc } as React.CSSProperties}>
@@ -968,14 +1021,15 @@ export default function App() {
                 }[PAGES[page]]
               }
 
-              <nav className="tabbar" role="tablist">
+              <nav className="tabbar" role="tablist" ref={tabNav}>
+                <TabIndicator nav={tabNav} page={page} />
                 {PAGES.map((p, i) => (
                   <button
                     key={p}
                     role="tab"
                     aria-selected={page === i}
                     aria-label={PAGE_LABEL[p]}
-                    title={PAGE_LABEL[p]}
+                    title={i < 10 ? `${PAGE_LABEL[p]} (${(i + 1) % 10})` : PAGE_LABEL[p]}
                     className={`tab-btn ${page === i ? "on" : ""}`}
                     onClick={() => setPage(i)}
                   >
