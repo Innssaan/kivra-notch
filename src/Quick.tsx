@@ -44,6 +44,7 @@ function Quick({ s, update }: { s: Settings; update: (p: Partial<Settings>) => v
     { key: "prayerAlerts", icon: "prayer", label: t.qPrayer },
     { key: "clipboardHistory", icon: "clipboard", label: t.clipboard },
     { key: "petEyes", icon: "pet", label: t.qPet },
+    { key: "lineMode", icon: "monitor", label: t.qLine },
   ];
   const allMonitors = s.monitor === "all";
 

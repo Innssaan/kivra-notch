@@ -49,6 +49,9 @@ type Volume = { level: number; muted: boolean };
 /** `app` + `sub` make the larger three-line notice used for app notifications. */
 type Notice = { icon: React.ReactNode; text: string; app?: string; sub?: string };
 type FocusSession = { start: number; end: number; total: number };
+/** Line mode: the visible bar, and a taller strip the cursor can hit at the screen's top edge. */
+const LINE: [number, number] = [120, 5];
+const LINE_HIT_H = 12;
 const OPEN_DELAY = 90; // hover intent: ignore a cursor just passing over
 const CLOSE_DELAY = 280; // grace period so a small overshoot past the edge does not collapse it
 const PRESETS = [15, 25, 50, 90];
@@ -283,17 +286,12 @@ const IconSpeaker = ({ level, muted }: { level: number; muted: boolean }) => (
   </Svg>
 );
 
+/** Equalizer bars: resting heights; while playing each bar loops on its own CSS animation (GPU only, no JS). */
 const WAVE_REST = [0.45, 0.75, 1, 0.75, 0.45];
 const Wave = memo(function Wave({ active }: { active: boolean }) {
-  const [bars, setBars] = useState(WAVE_REST);
-  useEffect(() => {
-    if (!active) return setBars(WAVE_REST);
-    const id = window.setInterval(() => setBars(WAVE_REST.map((r) => Math.min(1, 0.3 + Math.random() * 0.7 * (0.6 + r * 0.4)))), 170);
-    return () => clearInterval(id);
-  }, [active]);
   return (
     <span className={`wave ${active ? "wave-on" : ""}`} aria-hidden>
-      {bars.map((v, i) => <i key={i} style={{ transform: `scaleY(${v})` }} />)}
+      {WAVE_REST.map((v, i) => <i key={i} style={{ "--rest": v } as React.CSSProperties} />)}
     </span>
   );
 });
@@ -689,19 +687,25 @@ export default function App() {
     return () => ids.forEach(clearTimeout);
   }, []);
   const warming = warm > 0 && mode === "idle" && voice === "idle";
+  // Quick controls gain a Monitor tile (a third row) when more than one monitor is connected.
+  const [multiMonitor, setMultiMonitor] = useState(false);
+  useEffect(() => {
+    if (inTauri) availableMonitors().then((m) => setMultiMonitor(m.length > 1)).catch(() => {});
+  }, [zoom]);
   const shown: Mode = voice !== "idle" ? "notify" : warming && warm === 1 ? "expanded" : mode;
   const sc = shown === "expanded" ? panelScale : notchScale;
   const lyricsShown = lyrics.length > 0 && settings.lyricsPanel;
   const rich = shown === "notify" && voice === "idle" && !!notice?.app;
-  const [w, h] = sizeOf(shown, PAGES[page], { lyrics: lyricsShown, wide: !!lyricLine && !focus.running, rich });
+  const line = settings.lineMode && shown === "idle";
+  const [w, h] = line ? LINE : sizeOf(shown, PAGES[page], { lyrics: lyricsShown, wide: !!lyricLine && !focus.running, rich, tilesRow3: multiMonitor });
   // Tell Rust the notch's on-screen size so it knows where clicks should pass through.
   useEffect(() => {
     if (!inTauri) return;
-    if (warming) {
-      const [iw, ih] = sizeOf("idle", PAGES[page], { lyrics: false, wide: !!lyricLine && !focus.running, rich: false });
+    if (warming || line) {
+      const [iw, ih] = settings.lineMode ? [LINE[0], LINE_HIT_H] : sizeOf("idle", PAGES[page], { lyrics: false, wide: !!lyricLine && !focus.running, rich: false });
       invoke("set_hit", { w: iw * notchScale, h: ih * notchScale });
     } else invoke("set_hit", { w: w * sc, h: h * sc });
-  }, [w, h, sc, warming]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [w, h, sc, warming, line, settings.lineMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -962,7 +966,7 @@ export default function App() {
 
   return (
     <div className={`stage theme-${settings.theme} align-${settings.notchAlign} motion-${settings.motion}`}>
-      <div className={`notch notch-${shown} ${peek && shown !== "expanded" ? "peek" : ""} ${warming ? "warming" : ""}`} style={{ "--sc": sc } as React.CSSProperties}>
+      <div className={`notch notch-${shown} ${peek && shown !== "expanded" ? "peek" : ""} ${warming ? "warming" : ""} ${line ? "notch-line" : ""}`} style={{ "--sc": sc } as React.CSSProperties}>
         <div
           className={`island island-${shown} ${voice !== "idle" ? "island-voice" : ""}`}
           style={{ width: w * sc, height: h * sc, ...(tint ? { "--tint": tint } : {}) } as React.CSSProperties}
@@ -1055,7 +1059,7 @@ export default function App() {
               aria-expanded={false}
               role={shown === "notify" ? "status" : undefined}
             >
-              {voice !== "idle" ? (
+              {line ? null : voice !== "idle" ? (
                 <>
                   <span className={`c-left mic-dot ${voice}`}><AppIcon kind="voice" size={20} /></span>
                   <span className="c-mid">{voice === "listening" ? t.vListening : t.vProcessing}</span>

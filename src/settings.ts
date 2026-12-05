@@ -56,6 +56,8 @@ export type Settings = {
   idleClock: boolean;
   /** Start KIVRA when Windows signs in. */
   autostart: boolean;
+  /** Hidden notch: a thin line at the top edge that grows into the notch under the cursor. */
+  lineMode: boolean;
 };
 
 export const THEMES = ["navy", "black", "crimson", "violet", "emerald", "sunset", "graphite"] as const;
@@ -135,6 +137,7 @@ export const DEFAULTS: Settings = {
   motion: "smooth",
   idleClock: true,
   autostart: true,
+  lineMode: false,
 };
 
 /** Mirrors the language choice to localStorage and reloads this window when it changed. */

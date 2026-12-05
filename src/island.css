@@ -138,7 +138,7 @@ button:disabled {
 .focus-page .ring-fill { transition: stroke-dashoffset 600ms var(--ease-out); }
 
 .wave { display: flex; gap: 2px; align-items: center; height: 14px; }
-.wave i { width: 2.5px; height: 14px; border-radius: 2px; background: var(--cloud-white); opacity: 0.85; }
+.wave i { width: 2.5px; height: 14px; border-radius: 2px; background: var(--cloud-white); opacity: 0.85; transform: scaleY(var(--rest, 0.6)); transition: transform 300ms var(--ease-out); }
 
 /* ---------- expanded ---------- */
 
@@ -741,20 +741,21 @@ button:disabled {
    No CSS transitions or animations here on purpose: in this WebView any running transition is
    re-evaluated every frame (165 Hz), which cost ~50 ms/s. The Pet component changes classes a
    few times per second at most, and each change is a single repaint. */
-.pet { display: grid; place-items: center; width: 26px; height: 18px; }
-.pet svg { overflow: visible; }
-.pet-eyes { transform-box: fill-box; transform-origin: 50% 50%; }
-.pet .eye { fill: #eaf6ff; transform-box: fill-box; transform-origin: 50% 50%; filter: drop-shadow(0 0 2.5px rgba(var(--eye-glow), 0.85)); }
-.pet path { fill: none; stroke: #eaf6ff; stroke-width: 2.6; stroke-linecap: round; filter: drop-shadow(0 0 2.5px rgba(var(--eye-glow), 0.85)); }
-.pet.blink .eye { transform: scaleY(0.12); }
+.pet { display: grid; place-items: center; width: 26px; height: 18px; --ew: 5px; --eh: 11px; --gap: 6px; --glow: 0 0 2.5px rgba(var(--eye-glow), 0.9), 0 0 6px rgba(var(--eye-glow), 0.35); }
+.pet-bob, .pet-eyes, .pet .eye { display: block; will-change: transform; backface-visibility: hidden; }
+.pet-eyes { display: flex; gap: var(--gap); transition: transform 320ms var(--ease-out); }
+.pet .eye { width: var(--ew); height: var(--eh); border-radius: 999px; background: #eaf6ff; box-shadow: var(--glow); transform-origin: 50% 50%; transition: transform 160ms var(--ease-out); }
+.pet-happy { overflow: visible; }
+.pet-happy path { fill: none; stroke: #eaf6ff; stroke-width: 2.6; stroke-linecap: round; filter: drop-shadow(0 0 2.5px rgba(var(--eye-glow), 0.85)); }
+/* Lids close fast and open a little slower, like a real blink. */
+.pet.blink .eye { transform: scaleY(0.12); transition-duration: 70ms; }
 .pet.look-l .pet-eyes { transform: translateX(-2px); }
 .pet.look-r .pet-eyes { transform: translateX(2px); }
 .pet-excited .eye { transform: scale(1.18); }
 .pet-excited.blink .eye { transform: scaleY(0.12); }
-.pet-sleepy .eye { transform: scaleY(0.38) translateY(5px); }
-.pet-focus .eye { transform: scaleY(0.72) translateY(1.5px); }
-.pet-focus.blink .eye, .pet-sleepy.blink .eye { transform: scaleY(0.1) translateY(5px); }
-.pet.bob svg { transform: translateY(-1.5px); }
+.pet-sleepy .eye { transform: translateY(17%) scaleY(0.38); }
+.pet-focus .eye { transform: translateY(5%) scaleY(0.72); }
+.pet-focus.blink .eye, .pet-sleepy.blink .eye { transform: translateY(17%) scaleY(0.1); }
 
 /* ---------- apps launcher ---------- */
 .apps-page { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; min-height: 0; }
@@ -1083,14 +1084,14 @@ button:disabled {
 .face-clock .colon { margin: 0 1px; }
 
 /* big pet eyes roam further */
-.pet-big { width: 52px; height: 30px; }
-.pet-big.look-l .pet-eyes { transform: translateX(-3px); }
-.pet-big.look-r .pet-eyes { transform: translateX(3px); }
-.pet-big.look-u .pet-eyes { transform: translateY(-1.5px); }
-.pet-big.look-d .pet-eyes { transform: translateY(1.5px); }
-.pet-big .eye { filter: drop-shadow(0 0 3.5px rgba(var(--eye-glow), 0.95)); }
-.pet-big.pet-sleepy .eye { transform: scaleY(0.6) translateY(3px); }
-.pet-big.pet-sleepy.blink .eye { transform: scaleY(0.1) translateY(5px); }
+.pet-big { width: 52px; height: 30px; --ew: 10.5px; --eh: 23px; --gap: 12.5px; --glow: 0 0 4px rgba(var(--eye-glow), 0.95), 0 0 11px rgba(var(--eye-glow), 0.4); }
+.pet-big.look-l .pet-eyes { transform: translateX(-6px); }
+.pet-big.look-r .pet-eyes { transform: translateX(6px); }
+.pet-big.look-u .pet-eyes { transform: translateY(-3px); }
+.pet-big.look-d .pet-eyes { transform: translateY(3px); }
+.pet-big .pet-eyes { transition-duration: 420ms; }
+.pet-big.pet-sleepy .eye { transform: translateY(12%) scaleY(0.6); }
+.pet-big.pet-sleepy.blink .eye { transform: translateY(17%) scaleY(0.1); }
 
 /* ---------- Themes, placement and motion (Settings → Appearance) ---------- */
 .stage {
@@ -1168,3 +1169,32 @@ button:disabled {
   .tab-ind.ready, .tab-btn { transition: none; }
   .tab-btn.on .tab-name, .page { animation: none; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-bob, .pet-eyes, .pet .eye, .wave i { transition: none; }
+}
+
+/* Equalizer: each bar loops at its own pace so together they never repeat visibly. */
+.wave-on i { will-change: transform; animation: wave-bar 0.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+.wave-on i:nth-child(1) { animation-duration: 0.43s; animation-delay: -0.2s; }
+.wave-on i:nth-child(2) { animation-duration: 0.57s; animation-delay: -0.45s; }
+.wave-on i:nth-child(3) { animation-duration: 0.39s; animation-delay: -0.1s; }
+.wave-on i:nth-child(4) { animation-duration: 0.61s; animation-delay: -0.33s; }
+.wave-on i:nth-child(5) { animation-duration: 0.47s; animation-delay: -0.05s; }
+@keyframes wave-bar { from { transform: scaleY(0.28); } to { transform: scaleY(1); } }
+/* Bobbing to music: one looping GPU animation instead of a timer flipping a class. */
+.pet-music .pet-bob { animation: pet-bob 0.9s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+.pet-big.pet-music .pet-bob { animation-name: pet-bob-big; }
+@keyframes pet-bob { from { transform: translateY(0.5px); } to { transform: translateY(-1.5px); } }
+@keyframes pet-bob-big { from { transform: translateY(1px); } to { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .wave-on i, .pet-music .pet-bob { animation: none; } }
+
+/* Line mode: the idle notch is a thin glowing bar; it grows into the notch on hover. */
+.notch-line::before, .notch-line::after { width: 0; height: 0; }
+.notch-line .island {
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, rgba(var(--rim), 0.35), rgba(var(--rim), 0.95) 50%, rgba(var(--rim), 0.35));
+  box-shadow: 0 0 10px rgba(var(--nb-glow), 0.55);
+}
+.notch-line .island::after { display: none; }
+.notch-line.peek { transform: scaleX(1.25) scaleY(1.6); }

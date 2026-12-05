@@ -271,6 +271,10 @@ export default function SettingsView() {
           <Toggle on={s.petEyes} label={t.sPet} onChange={(v) => update({ petEyes: v })} />
         </div>
         <div className="row">
+          <span className="grow">{t.sLine}<span className="hint block">{t.sLineHint}</span></span>
+          <Toggle on={s.lineMode} label={t.sLine} onChange={(v) => update({ lineMode: v })} />
+        </div>
+        <div className="row">
           <span className="grow">{t.sIdleClock}<span className="hint block">{t.sIdleClockHint}</span></span>
           <Toggle on={s.idleClock} label={t.sIdleClock} onChange={(v) => update({ idleClock: v })} />
         </div>

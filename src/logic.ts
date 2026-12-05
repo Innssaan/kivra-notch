@@ -20,12 +20,16 @@ const EXPANDED: Record<Page, [number, number]> = {
   quick: [600, 220],
 };
 
+/** Height of one more row of quick tiles (the Monitor tile only exists with several monitors). */
+const QUICK_ROW = 56;
+
 /**
  * Logical size (px) of the visible notch; the single source for CSS size and the click-through area.
  * `lyrics` widens the media page for the lyrics column; `wide` widens the compact pill for a lyric line.
  */
-export function sizeOf(mode: Mode, page: Page, opts: { lyrics?: boolean; wide?: boolean; rich?: boolean } = {}): [number, number] {
+export function sizeOf(mode: Mode, page: Page, opts: { lyrics?: boolean; wide?: boolean; rich?: boolean; tilesRow3?: boolean } = {}): [number, number] {
   if (mode === "notify" && opts.rich) return [440, 64]; // app notification: app · title · message
+  if (mode === "expanded" && page === "quick" && opts.tilesRow3) return [600, 220 + QUICK_ROW];
   if (mode === "expanded") return page === "media" && opts.lyrics ? [720, 214] : EXPANDED[page];
   if (mode === "idle" && opts.wide) return [360, 34];
   return COMPACT[mode];
