@@ -1,5 +1,5 @@
 //! System Center (PRD §5.4): CPU, RAM, disks, network, battery. Sampled only while the page asks for it.
-//! GPU load and temperatures are not reported (no driver-free source in v1); the UI says "not available".
+//! GPU load and dedicated memory come from Windows performance counters (gpu.rs); temperatures are not reported.
 
 use serde::Serialize;
 use std::{sync::Mutex, time::Instant};
@@ -11,13 +11,15 @@ pub struct State {
     sys: System,
     nets: Networks,
     last_net: Instant,
+    /// None when the counters are missing (old driver, remote session): the UI says "not available".
+    gpu: Option<crate::gpu::Gpu>,
 }
 
 impl Default for State {
     fn default() -> Self {
         let mut sys = System::new();
         sys.refresh_cpu_usage(); // first sample; usage is measured between two refreshes
-        Self { sys, nets: Networks::new_with_refreshed_list(), last_net: Instant::now() }
+        Self { sys, nets: Networks::new_with_refreshed_list(), last_net: Instant::now(), gpu: crate::gpu::Gpu::open() }
     }
 }
 
@@ -49,6 +51,14 @@ pub struct Stats {
     net_up: u64,
     battery: Option<Battery>,
     uptime_s: u64,
+    gpu: Option<GpuLoad>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GpuLoad {
+    load: f64,
+    mem_used: u64,
 }
 
 #[cfg(windows)]
@@ -98,5 +108,6 @@ pub fn sys_stats(mon: tauri::State<SysMon>) -> Stats {
         net_up: (up as f64 / secs) as u64,
         battery: battery(),
         uptime_s: System::uptime(),
+        gpu: st.gpu.as_mut().and_then(|g| g.sample()).map(|(load, mem_used)| GpuLoad { load, mem_used }),
     }
 }

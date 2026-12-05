@@ -13,6 +13,7 @@ type Stats = {
   netUp: number;
   battery: { percent: number; charging: boolean } | null;
   uptimeS: number;
+  gpu: { load: number; memUsed: number } | null;
 };
 
 const SAMPLE_MS = 1500; // only while this page is open (PRD §5.4 adaptive sampling)
@@ -95,7 +96,11 @@ function System() {
           highIsGood
           sub={s.battery ? (s.battery.charging ? t.charging : t.onBattery) : t.notAvailable}
         />
-        <Gauge value={null} label="GPU" sub={t.notAvailable} />
+        <Gauge
+          value={s.gpu ? s.gpu.load / 100 : null}
+          label="GPU"
+          sub={s.gpu ? `${gb(s.gpu.memUsed)} GB VRAM` : t.notAvailable}
+        />
       </div>
       <div className="sys-foot mono">
         <span>↓ {rate(s.netDown)}</span>

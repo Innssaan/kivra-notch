@@ -8,6 +8,7 @@ mod clip;
 mod db;
 mod devices;
 mod fullscreen;
+mod gpu;
 mod islands;
 mod media;
 mod net;
