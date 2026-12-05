@@ -247,6 +247,9 @@ const en = {
   sData: "Data",
   sDataHint: "Tasks, focus history and settings are stored only on this PC.",
   sDeleteAll: "Delete all local data",
+  sAbout: "About",
+  sAboutHint: "Open source (MIT). Bug reports and ideas are welcome on GitHub.",
+  sUpdates: "Check for updates",
   sDeleteConfirm: "Delete all tasks, focus history and settings, and remove the saved API key? This cannot be undone.",
   sDeleted: "All local data deleted",
 };
@@ -495,6 +498,9 @@ const id: typeof en = {
   sData: "Data",
   sDataHint: "Tugas, riwayat fokus, dan pengaturan hanya disimpan di PC ini.",
   sDeleteAll: "Hapus semua data lokal",
+  sAbout: "Tentang",
+  sAboutHint: "Open source (MIT). Laporan bug dan ide boleh dikirim lewat GitHub.",
+  sUpdates: "Cek pembaruan",
   sDeleteConfirm: "Hapus semua tugas, riwayat fokus, dan pengaturan, serta API key yang tersimpan? Ini tidak bisa dibatalkan.",
   sDeleted: "Semua data lokal sudah dihapus",
 };

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
+import { getVersion } from "@tauri-apps/api/app";
 import { availableMonitors, Monitor, primaryMonitor } from "@tauri-apps/api/window";
 import {
   CITIES,
@@ -42,6 +43,10 @@ export default function SettingsView() {
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [models, setModels] = useState<string[]>([]);
   const [testing, setTesting] = useState(false);
+  const [version, setVersion] = useState("");
+  useEffect(() => {
+    if (inTauri) getVersion().then(setVersion).catch(() => {});
+  }, []);
   const [mics, setMics] = useState<{ names: string[]; default: string | null }>({ names: [], default: null });
   useEffect(() => {
     if (inTauri) invoke<{ names: string[]; default: string | null }>("mic_list").then(setMics).catch(() => {});
@@ -399,6 +404,18 @@ export default function SettingsView() {
           <span className="hint grow">{t.sExportHint}</span>
         </div>
         <button className="btn danger" onClick={deleteAll}>{t.sDeleteAll}</button>
+      </section>
+
+      <section>
+        <H2 icon="launch">{t.sAbout}</H2>
+        <div className="row">
+          <img src={logo} alt="" width={36} height={36} />
+          <span className="grow">KIVRA <span className="mono">{version ? `v${version}` : ""}</span><span className="hint block">{t.sAboutHint}</span></span>
+        </div>
+        <div className="row">
+          <button className="btn" onClick={() => invoke("open_help", { page: "releases" })}>{t.sUpdates}</button>
+          <button className="btn" onClick={() => invoke("open_help", { page: "github" })}>GitHub</button>
+        </div>
       </section>
     </main>
   );

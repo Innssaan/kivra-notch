@@ -33,6 +33,8 @@ use tauri::{
 fn open_help(page: String) -> Result<(), String> {
     let url = match page.as_str() {
         "gemini-key" => "https://aistudio.google.com/apikey",
+        "github" => "https://github.com/Innssaan/kivra-notch",
+        "releases" => "https://github.com/Innssaan/kivra-notch/releases/latest",
         "export-folder" => {
             // Opens Documents\KIVRA, where exports are written.
             let dir = dirs_documents().ok_or("no documents folder")?.join("KIVRA");
