@@ -1,0 +1,152 @@
+/* island.css locks html/body/#root (the notch must never scroll); the Settings window undoes that.
+   html is the scrolling element, so it is the one that needs overflow back. */
+html:has(> body.settings-body) {
+  overflow-y: auto;
+  height: auto;
+  background: #0b0b0d;
+}
+body.settings-body,
+body.settings-body #root {
+  background: #0b0b0d;
+  overflow: visible;
+  height: auto;
+  min-height: 100%;
+  user-select: text;
+}
+
+.settings {
+  font-family: "Inter Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+  font-size: 14px;
+  color: #f5f5f7;
+}
+.settings h1 { font-size: 24px; font-weight: 800; margin: 0 0 20px; display: flex; align-items: center; gap: 12px; }
+.settings h1 img { border-radius: 9px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
+.settings .h1-sub { color: #8e8e93; font-weight: 600; }
+.settings h2 { font-size: 13px; font-weight: 700; color: #f5f5f7; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+.settings h2 .app-icon { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45)); }
+.settings section {
+  background: #161618;
+  border: 1px solid #232326;
+  border-radius: 16px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.settings .row { display: flex; align-items: center; gap: 10px; }
+.settings label { min-width: 70px; color: #c7c7cc; }
+.settings .grow { flex: 1; }
+.settings .hint { font-size: 12px; color: #8e8e93; margin: 0; line-height: 1.45; }
+.settings .hint.block { display: block; margin-top: 2px; }
+
+.settings input,
+.settings select {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: #f5f5f7;
+  background: #0b0b0d;
+  border: 1px solid #2c2c2e;
+  border-radius: 10px;
+  padding: 8px 10px;
+  outline: none;
+  color-scheme: dark;
+}
+.settings input:focus,
+.settings select:focus { border-color: #636366; }
+
+.settings .btn {
+  font: inherit;
+  font-weight: 600;
+  color: #f5f5f7;
+  background: #2c2c2e;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.settings .btn:hover:not(:disabled) { background: #3a3a3c; }
+.settings .btn:disabled { opacity: 0.4; cursor: default; }
+.settings .btn.primary { background: #f5f5f7; color: #000; }
+.settings .btn.danger { background: rgba(229, 72, 77, 0.15); color: #ff6b6f; align-self: flex-start; }
+.settings .btn:focus-visible,
+.settings .toggle:focus-visible { outline: 2px solid #f5f5f7; outline-offset: 2px; }
+
+.settings .pill { font-size: 12px; padding: 3px 10px; border-radius: 10px; background: #2c2c2e; color: #8e8e93; }
+.settings .pill.ok { background: rgba(48, 209, 88, 0.15); color: #30d158; }
+.settings .status { margin: 0; font-size: 13px; }
+.settings .status.ok { color: #30d158; }
+.settings .status.bad { color: #ff6b6f; }
+
+.settings .range { accent-color: #30d158; padding: 0; border: none; background: none; }
+.settings .pct { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: #c7c7cc; }
+
+.toggle {
+  width: 44px;
+  height: 26px;
+  flex: none;
+  border-radius: 13px;
+  border: none;
+  background: #3a3a3c;
+  position: relative;
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+.toggle i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.toggle.on { background: #30d158; }
+.toggle.on i { transform: translateX(18px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle, .toggle i { transition: none; }
+}
+
+.settings .wide-label { min-width: 150px; }
+
+/* Typography & layout pass (v2) */
+.settings { padding: 32px 28px 48px; letter-spacing: -0.005em; }
+.settings h1 { font-size: 26px; font-weight: 750; letter-spacing: -0.03em; margin-bottom: 24px; }
+.settings h2 { font-size: 14px; font-weight: 650; letter-spacing: -0.01em; margin-bottom: 4px; }
+.settings section {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.025));
+  border: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  border-radius: 18px;
+  padding: 18px 20px;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.settings label { color: rgba(245, 245, 247, 0.72); font-weight: 500; }
+.settings .hint { font-size: 12px; color: rgba(245, 245, 247, 0.5); line-height: 1.5; }
+.settings input, .settings select { height: 36px; box-sizing: border-box; border-radius: 11px; font-weight: 500; background: rgba(0, 0, 0, 0.35); border-color: rgba(255, 255, 255, 0.09); }
+.settings .range { height: auto; background: none; }
+.settings .btn { height: 36px; border-radius: 11px; padding: 0 16px; font-weight: 650; }
+.settings .row { gap: 12px; min-height: 36px; }
+
+/* Theme swatches (Appearance → Color): the same top→bottom gradient as the notch. */
+.swatches { display: flex; gap: 8px; }
+.swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); transition: transform 160ms ease, border-color 160ms ease; }
+.swatch:hover { transform: scale(1.08); }
+.swatch.on { border-color: #f5f5f7; }
+.swatch:focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; }
+.sw-navy { background: linear-gradient(180deg, #030716, #1a3f8f); }
+.sw-black { background: #000; }
+.sw-crimson { background: linear-gradient(180deg, #120204, #b0172f); }
+.sw-violet { background: linear-gradient(180deg, #08041a, #4a22a0); }
+.sw-emerald { background: linear-gradient(180deg, #02100c, #0d6a4e); }
+.sw-sunset { background: linear-gradient(180deg, #12040a, #95304d); }
+.sw-graphite { background: linear-gradient(180deg, #0b0c0f, #454b57); }
